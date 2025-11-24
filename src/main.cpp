@@ -18,6 +18,11 @@ Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, OLED_RESET);
 // Hall Sensor Configuration
 #define HALL_SENSOR_PIN 4
 #define WHEEL_CIRCUMFERENCE 2.1  // meters (adjust based on your wheel size)
+#define DEBOUNCE_DELAY 50        // milliseconds (debounce time for Hall sensor)
+
+// Web Dashboard Configuration
+#define DASHBOARD_UPDATE_INTERVAL 500  // milliseconds (how often dashboard refreshes data)
+#define WIFI_CONNECTION_TIMEOUT 20     // attempts (20 × 500ms = 10 seconds)
 
 // Speed and Distance Variables
 volatile unsigned long pulseCount = 0;
@@ -33,7 +38,7 @@ WebServer server(80);
 // Hall Sensor Interrupt Handler
 void IRAM_ATTR handleHallSensor() {
   unsigned long currentTime = millis();
-  if (currentTime - lastPulseTime > 50) {  // Debounce (50ms)
+  if (currentTime - lastPulseTime > DEBOUNCE_DELAY) {
     pulseCount++;
     lastPulseTime = currentTime;
   }
@@ -364,7 +369,7 @@ const char* htmlPage = R"rawliteral(
         window.onload = function() {
             initMap();
             updateData();
-            setInterval(updateData, 500);  // Update every 500ms
+            setInterval(updateData, )" + String(DASHBOARD_UPDATE_INTERVAL) + R"();
         };
     </script>
 </body>
@@ -417,7 +422,7 @@ void setup() {
   display.display();
   
   int attempts = 0;
-  while (WiFi.status() != WL_CONNECTED && attempts < 20) {
+  while (WiFi.status() != WL_CONNECTED && attempts < WIFI_CONNECTION_TIMEOUT) {
     delay(500);
     Serial.print(".");
     attempts++;
